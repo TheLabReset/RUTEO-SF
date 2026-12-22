@@ -4,3 +4,5 @@
    para cumplir AA. Los errores son los de la base: el rojo no se confunde con esta marca. */
 :root{ --mod:#1D6FC0; --mod-tinta:#F5F5F5; --mod-titulo:#2A7BCB; --mod-borde:#3D8BD9; --mod-texto:#5AA5EE }
 :root[data-theme="light"]{ --mod:#004C97; --mod-titulo:#004C97; --mod-borde:#004C97; --mod-texto:#004C97 }
+/* «San Fernando» es más largo que las otras marcas: a 320 px se metía bajo los botones. */
+@media (max-width:339px){ .wm{font-size:31px} }

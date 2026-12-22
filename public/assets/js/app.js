@@ -3,7 +3,7 @@
 "use strict";
 
 /* ============================================================ Estado */
-const state = { config: loadConfig(), history: [], limpiado: {}, escrito: {}, guardado: {}, plat:'' };
+const state = { config: loadConfig(), history: [], limpiado: {}, escrito: {}, tecleado: {}, guardado: {}, plat:'' };
 { const h = store.get(LS.history, []); state.history = Array.isArray(h) ? h : []; }
 const abierta = Date.now();
 const F = {}; let H, L;
@@ -13,10 +13,11 @@ const guardarHistorial = () => store.set(LS.history, state.history);
 
 /* ============================================================ Formulario */
 const mesesItems = () => MESES.map(m => ({ id:m.toUpperCase(), label:m }));
-/* Lo que se escribe va primero y resaltado: con Enter o Tab sale eso, no la opción que más se le parece. */
+/* Lo que se escribe va primero y resaltado: con Tab o Enter sale eso, no la opción que más se le parece. */
 function conLoEscrito(k, grupos){
-  const t = F[k] ? F[k].inp.value : '', yaEsta = grupos.some(g => g.items.some(i => i.id === t));
-  return t && !yaEsta ? [{ label:'Lo que escribiste', items:[{ id:t, label:t }] }, ...grupos] : grupos;
+  const t = F[k] ? F[k].inp.value : '', esta = grupos.flatMap(g => g.items).find(i => i.id === t);
+  if (!t || (esta && !state.tecleado[k])) return grupos;
+  return [{ label:'Lo que escribiste', items:[esta || { id:t, label:t }] }, ...grupos.map(g => ({ ...g, items: g.items.filter(i => i !== esta) }))];
 }
 /* Lo escrito en piezas anteriores que no está en la lista: hasta 8, lo más nuevo primero. */
 function usados(k, lista){ return { label:'Usados antes', items: [...new Set(conocidos[k]()[1])].filter(v => v && v !== ACCOUNT_LINK && !lista.some(i => i.id === v)).slice(0,8).map(v => ({ id:v, label:v })) }; }
@@ -36,7 +37,8 @@ const gruposObjetivo = () => conLoEscrito('objetivoPropio', [usados('objetivoPro
 function gruposPagina(){
   const xs = state.config.urls.map(u => ({ id:u.url, label:u.label, sub:u.url.replace(/^https?:\/\//,''), cat:u.category || '' }));
   const cats = [...new Set(xs.map(x => x.cat))], ant = [...new Set(state.history.map(h => h.urlDestino))].filter(u => u && !xs.some(x => x.id === u)).slice(0,6);
-  return [...cats.map(c => ({ label: c ? c[0].toUpperCase() + c.slice(1) : 'Páginas', items: xs.filter(x => x.cat === c) })), { label:'Usadas antes', items: ant.map(u => ({ id:u, label:u.replace(/^https?:\/\//,'') })) }];
+  const t = F.pagina ? F.pagina.inp.value : '', grupos = [...cats.map(c => ({ label: c ? c[0].toUpperCase() + c.slice(1) : 'Páginas', items: xs.filter(x => x.cat === c) })), { label:'Usadas antes', items: ant.map(u => ({ id:u, label:u.replace(/^https?:\/\//,'') })) }];
+  return revisarUrl(t).ok ? conLoEscrito('pagina', grupos) : grupos;
 }
 
 /* ============================================================ Qué hay y qué falta */
@@ -226,7 +228,7 @@ function init(){
   $('#segDiv').innerHTML = opsHTML('div', DIVISIONES); $('#segPlat').innerHTML = opsHTML('plat', PLATAFORMAS);
   $('#segTipo').innerHTML = opsHTML('tipo', TIPOS_GOOGLE, 'paid-search'); $('#segLugar').innerHTML = opsHTML('lugar', PLACEMENTS, 'META');
   $('#segObj').innerHTML = opsHTML('obj', [...OBJETIVOS, { id:'otro', label:'Otro' }]);
-  const libre = (k, host, labelledby, placeholder, grupos, extra) => new Combo($(host), { labelledby, placeholder, modo:'libre', mono:true, grupos, onChange(v, como){ if (como === 'escribe') state.escrito[k] = v; else if (v !== state.escrito[k]) state.limpiado[k] = ''; cambio(); }, ...extra });
+  const libre = (k, host, labelledby, placeholder, grupos, extra) => new Combo($(host), { labelledby, placeholder, modo:'libre', mono:true, grupos, onChange(v, como){ state.tecleado[k] = como === 'escribe'; if (como === 'escribe') state.escrito[k] = v; else if (v !== state.escrito[k]) state.limpiado[k] = ''; cambio(); }, ...extra });
   F.pagina  = libre('pagina','#cbPagina','lPagina','Elige o pega la tuya', gruposPagina);
   F.campana = libre('campana','#cbCampana','lCampana','Elige o escribe', gruposCampana, { limpiar:limpiar('campana') });
   F.motivo  = libre('motivo','#cbMotivo','lMotivo','Elige o escribe', gruposMotivo, { limpiar:limpiar('motivo') });
@@ -246,6 +248,16 @@ function init(){
     cambio(); });
   form.addEventListener('click', e => { const b = e.target.closest('[data-arregla]'); if (b) arreglar(b.dataset.arregla); });
   form.addEventListener('submit', e => e.preventDefault());
+  /* Enter genera, como siempre. Solo elige de la lista si se marcó una opción con las flechas, o si en
+     Página lo escrito todavía no es una dirección («pollo»). Va en captura: llega antes que la lista. */
+  let flechas = false; for (const t of ['input','focusin']) form.addEventListener(t, () => { flechas = false; }, true);
+  form.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') flechas = true;
+    if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.isComposing || e.target.tagName !== 'INPUT') return;
+    const c = FLOT.find(p => p.open && p.host.contains(e.target)), t = F.pagina.value.trim();
+    if (c && c.act >= 0 && (flechas || (c === F.pagina && t && !revisarUrl(t).ok))) return;
+    e.preventDefault(); e.stopPropagation(); c?.close(); $('#btnGen').click();
+  }, true);
   $('#btnNueva').addEventListener('click', nuevaPieza);
 
   Panel.init(generar);

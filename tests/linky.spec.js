@@ -76,8 +76,27 @@ test('lo que se escribe manda sobre la opción parecida, con Tab, Enter o clic a
   await abrir(page);
   for (const t of ['Tab', 'Enter', null]) { await escribe(page, 'cbMotivo', 'huevo', t); if (!t) await page.click('#tRes'); expect(await page.inputValue('#cbMotivo-i')).toBe('huevo'); await page.keyboard.press('Escape'); }
   await escribe(page, 'cbMotivo', 'huevo', 'ArrowDown'); await page.keyboard.press('Enter'); expect(await page.inputValue('#cbMotivo-i')).toBe('huevos');
+  // aunque «huevo» ya se haya usado antes: tampoco lo cambia Tab
+  await page.evaluate(h => { linky.state.history = [h]; }, { ...leer('historial')[9], motivo:'huevo' }); await escribe(page, 'cbMotivo', 'huevo'); expect(await page.inputValue('#cbMotivo-i')).toBe('huevo'); await elige(page, 'cbMotivo', 'huevos');
   // y al reabrir se ven todas, no solo la elegida
-  await page.keyboard.press('ArrowDown'); expect(await page.locator('#cbMotivo-l .dd-o').count()).toBe(8);
+  await page.keyboard.press('ArrowDown'); expect(await page.locator('#cbMotivo-l .dd-o').count()).toBe(9);
+});
+
+test('Enter genera desde un campo sin cambiar lo tecleado; con las flechas, elige', async ({ page }) => {
+  await abrir(page); await pieza(page); const filas = page.locator('#hBody .fl'), n = async k => { await expect(filas).toHaveCount(k); return (await guardado(page))[0]; };
+  // Lista abierta y «huevos» como parecido: un solo Enter genera con lo tecleado
+  await escribe(page, 'cbMotivo', 'huevo', null); await expect(page.locator('#cbMotivo-l')).toBeVisible(); await page.keyboard.press('Enter'); expect((await n(1)).motivo).toBe('huevo'); await expect(page.locator('#cbMotivo-l')).toBeHidden();
+  // Con flechas: el primer Enter elige y el segundo genera
+  await escribe(page, 'cbMotivo', 'huevo', 'ArrowDown'); await page.keyboard.press('Enter'); expect(await page.inputValue('#cbMotivo-i')).toBe('huevos'); await expect(filas).toHaveCount(1); await page.keyboard.press('Enter'); expect((await n(2)).motivo).toBe('huevos');
+  // Después de las flechas, seguir tecleando vuelve a mandar
+  await escribe(page, 'cbCampana', 'Cybe', 'ArrowDown'); await page.keyboard.type('x'); await page.keyboard.press('Enter'); expect((await n(3)).tipoCampana).toBe('Cybex');
+  // Página: una dirección completa sale tal cual, con Enter y con Tab; «vales» busca en la lista
+  const u = 'https://delivery.sanfernando.pe/categorias'; await escribe(page, 'cbPagina', u); expect(await page.inputValue('#cbPagina-i')).toBe(u);
+  await op(page, 'obj', 'alcance'); await escribe(page, 'cbPagina', u, 'Enter'); expect((await n(4)).urlDestino).toBe(u);
+  await escribe(page, 'cbPagina', 'vales', 'Enter'); expect(await page.inputValue('#cbPagina-i')).toBe('https://delivery.sanfernando.pe/vales'); await expect(filas).toHaveCount(4);
+  // Si falta algo, Enter lleva al campo; Ctrl + Enter sigue igual
+  await page.fill('#cbCodigo-i', ''); await page.press('#cbCodigo-i', 'Enter'); await expect(page.locator('.field[data-f=codigo]')).toHaveClass(/pide/); await expect(filas).toHaveCount(4);
+  await escribe(page, 'cbCodigo', 'HUE', null); await page.keyboard.press('Control+Enter'); expect((await n(5)).codigoPieza).toBe('HUE');
 });
 
 test('limpieza en vivo: cambia lo mismo que antes y lo dice', async ({ page }) => {
@@ -215,6 +234,7 @@ test('historial: filtrar, buscar, copiar, quitar y vaciar', async ({ page }) => 
   const historial = leer('historial'); await abrir(page, { utmHistory:historial }); const filas = page.locator('#hBody .fl');
   await op(page, 'hg', 'brand'); await expect(filas).toHaveCount(4); await page.fill('#hBuscar', 'hamburguesa'); await expect(filas).toHaveCount(1);
   await filas.locator('[data-act=copy]').click(); expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(historial[1].urlCompleta);
+  await expect(filas.locator('[data-act=del]')).toHaveAccessibleName('Quitar'); await expect(filas.locator('[data-act=del] svg path')).toHaveCount(1); // un basurero, con su nombre
   await filas.locator('[data-act=del]').click(); await page.click('#dlgConf [data-cerrar]'); expect((await guardado(page)).length).toBe(10);
   await filas.locator('[data-act=del]').click(); await page.click('#cfOk'); await expect(page.locator('#dlgConf')).toBeHidden();
   expect(await guardado(page)).toEqual(historial.filter((_, i) => i !== 1));
@@ -248,7 +268,7 @@ test('listas: agregar, limpiar, no repetir, quitar y restaurar', async ({ page }
   await campo('nombre', 'Día del Pollo'); await expect(page.locator('#cfgPrev')).toHaveText('brand_conv_Dia_del_Pollo_OCTUBRE_2026'); await op(page, 'cfg-division', 'brand'); await page.click('#cfgAdd');
   await agrega({ nombre:'cyber' }); await expect(msg).toContainText('Ya hay una campaña con ese nombre');
   await tab('motivos'); await campo('nombre', 'promo 2x1'); await expect(page.locator('#cfgPrev')).toHaveText('brand_AON_01_META_promo_2x1'); await page.click('#cfgAdd');
-  await page.click('[data-id=mot_3]'); await page.click('#cfOk'); await agrega({ nombre:'POLLO' }); await expect(msg).toContainText('Ya hay un motivo');
+  await expect(page.locator('[data-id=mot_3]')).toHaveAccessibleName('Quitar hamburguesa'); await page.click('[data-id=mot_3]'); await page.click('#cfOk'); await agrega({ nombre:'POLLO' }); await expect(msg).toContainText('Ya hay un motivo');
   await tab('codigosBrand'); await campo('nombre', 'verano'); await expect(page.locator('#cfgPrev')).toHaveText('brand_VERANO_01_META_pollo'); await page.click('#cfgAdd'); await expect(page.locator('#cfgBody [data-cfg]')).toHaveCount(1);
   await agrega({ nombre:'aon' }); await expect(msg).toContainText('Ya hay un código');
   const c = await guardado(page, 'utmGeneratorConfig'), t = expect.stringMatching(/^(url|camp|mot|cod)_\d{13}$/);

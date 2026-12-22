@@ -7,7 +7,7 @@ const remoto = process.env.BASE_URL, puerto = process.env.PORT || '4183', local 
 
 export default defineConfig({
   testDir: 'tests',
-  timeout: 60_000,
+  timeout: 180_000, // los recorridos largos toman 30 s, y más si la máquina está ocupada
   fullyParallel: true,
   reporter: [['list']],
   use: { baseURL: remoto || local, locale: 'es-PE', timezoneId: 'America/Lima', permissions: ['clipboard-read', 'clipboard-write'] },

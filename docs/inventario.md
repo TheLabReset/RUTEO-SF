@@ -47,7 +47,7 @@ En orden de pantalla. Todos arrancan en «Seleccionar…» salvo lo indicado.
 | Código de Pieza * | Sólo con Brand: los de Ajustes; + Otro código («Código personalizado») | index.html:252-264, config.js:163-177, form.js:27-30 y 63-65 | Lista donde también se escribe |
 | Número de Pieza * | Sólo con Brand: 01 a 30. Arranca en 01 | index.html:265-268, form.js:121-131 | Igual |
 | Autocompletar | Apagado en el formulario | index.html:113 | Igual |
-| GENERAR UTM | Envía el formulario (también con Enter) | index.html:273, form.js:74-78 | «Generar y copiar», siempre a la vista. Ctrl o ⌘ + Enter en vez de Enter |
+| GENERAR UTM | Envía el formulario (también con Enter) | index.html:273, form.js:74-78 | «Generar y copiar», siempre a la vista. Igual con Enter desde un campo; con una opción marcada con las flechas, Enter la elige. Suma Ctrl o ⌘ + Enter |
 | LIMPIAR | Vacía el formulario, esconde el resultado y avisa «Formulario limpiado». No toca el historial ni el tema | index.html:274, form.js:114-118 | «Nueva pieza»: además deja división, plataforma, mes y año |
 | ⚠ LIMPIAR | Dejaba el mes vacío, el año en el anterior al actual, y a la vista los campos condicionales de la elección ya borrada. Corregido en la etapa 0 | form.js:114-118 | Resuelto |
 | ⚠ La división no filtra | Campañas y motivos tienen una división (Ambas / Brand / Ecommerce), pero el formulario ofrece todos siempre: es sólo una etiqueta en Ajustes | config.js:134-156 | Las de la otra división van en un grupo aparte, al final. Se pueden elegir igual |
@@ -132,7 +132,7 @@ La fila cambia de color según el estado: clases `url-ok`, `url-warning`, `url-e
 | Contadores: Total, Brand, Ecom | index.html:297-310, history.js:60-68 | En el filtro: Todas, Brand, Ecommerce, con su cantidad |
 | Fila: `utm_campaign`, estado, fecha y hora en el formato del equipo, link completo | history.js:42-52 | Igual, más división, plataforma y motivo |
 | Copiar una fila: «UTM copiada» | history.js:71-77 | Igual |
-| Eliminar una fila: pregunta «¿Eliminar esta UTM del historial?» → «UTM eliminada» | history.js:80-88 | Quitar, con confirmación |
+| Eliminar una fila: pregunta «¿Eliminar esta UTM del historial?» → «UTM eliminada» | history.js:80-88 | Quitar: un basurero, con confirmación |
 | Borrar todo: pregunta «¿Borrar todo el historial?» → «Historial borrado»; quita la clave del navegador | index.html:316, history.js:91-100 | Vaciar, pide escribir BORRAR |
 | Vacío: no hay texto, sólo la lista en blanco | history.js:13-15 | «Los links que generes aparecen acá.» |
 | ⚠ El link se pinta como HTML: `&reg=1` se ve «®=1» en la fila. Copiar y descargar dan el texto correcto | history.js:42-52 | Resuelto |

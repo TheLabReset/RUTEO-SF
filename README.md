@@ -24,7 +24,7 @@ npm test                          # aceptación, links de referencia y accesibil
 1. Elige la **página**, o pega la tuya.
 2. Elige división, plataforma y objetivo. Con Google aparece el tipo de campaña; con Meta, dónde sale el anuncio; con Brand, el código y el número de pieza.
 3. Elige o escribe la **campaña** y el **motivo**. Mes y año ya están en los actuales.
-4. **Generar y copiar** (o Ctrl/⌘ + Enter). El link queda copiado y en el historial. Para el campo «Parámetros de URL» de Meta usa «Generar y copiar solo los UTM».
+4. **Generar y copiar** (o Enter desde un campo, o Ctrl/⌘ + Enter). El link queda copiado y en el historial. Para el campo «Parámetros de URL» de Meta usa «Generar y copiar solo los UTM».
 
 «Nueva pieza» limpia y deja división, plataforma, mes y año. «Usar de base», en el historial, carga una pieza anterior. En «Listas» se agregan y quitan páginas, campañas, motivos y códigos. La guía completa está en el botón «?» de la herramienta.
 
