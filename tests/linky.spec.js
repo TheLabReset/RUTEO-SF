@@ -379,3 +379,12 @@ test('un HTML viejo en caché salta a la página nueva una sola vez', async ({ p
   page.on('framenavigated', f => visitas.push(new URL(f.url()).pathname + new URL(f.url()).search));
   await page.goto('/'); await page.waitForURL('**/?v=3'); await expect(page.locator('#form')).toBeVisible(); await page.waitForTimeout(500); expect(visitas).toEqual(['/', '/?v=3']);
 });
+
+test('el foco sigue en su fila cuando termina la revisión de la página', async ({ page }) => {
+  await abrir(page, { utmHistory: leer('historial') }); let soltar; const espera = new Promise(r => { soltar = r; });
+  await page.route('https://**', async r => { await espera; await r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: 'ok' }); });
+  const n = await page.locator('#hBody .fl').count(); await pieza(page); await page.locator('#btnGen').click(); await expect(page.locator('#hBody .fl')).toHaveCount(n + 1);
+  await page.locator('[data-act=copy]').nth(3).focus(); await expect(page.locator('#hBody .fl').first()).toContainText('Revisando'); soltar();
+  await expect(page.locator('#hBody .fl').first()).toContainText('La página responde');
+  expect(await page.evaluate(() => { const e = document.activeElement; return [e.dataset.act, e.closest('.fl')?.dataset.i]; })).toEqual(['copy', '3']);
+});
