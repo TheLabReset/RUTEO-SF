@@ -299,6 +299,8 @@ test('historial: filtrar, buscar, copiar, quitar y vaciar', async ({ page }) => 
   await page.click('#btnVaciar'); await page.fill('#cfInp', 'borrar'); await page.click('#cfOk'); await expect(page.locator('#hBody')).toContainText('Los links que generes aparecen acá.'); expect(await guardado(page)).toEqual([]);
 });
 
+// «p. m.» lleva un espacio normal o uno de no separación según la versión de Chrome; en la original también. Solo eso se iguala.
+const hora = o => JSON.parse(JSON.stringify(o).replace(/([ap]\.)[\u00a0\u202f ](?=m\.)/g, '$1 '));
 test('CSV y Excel: mismas columnas, valores, hoja y nombres', async ({ page }) => {
   const ant = leer('descargas'); await abrir(page, { utmHistory:leer('historial') });
   const baja = async id => { const [d] = await Promise.all([page.waitForEvent('download'), page.click(id)]); return [d.suggestedFilename(), readFileSync(await d.path())]; };
@@ -306,7 +308,7 @@ test('CSV y Excel: mismas columnas, valores, hoja y nombres', async ({ page }) =
   const celdas = t => t.replace(/^\ufeff/, '').split(/\r?\n/).map(l => l.startsWith('"') ? l.slice(1, -1).split('","') : l.split(','));
   const [n1, csv] = await baja('#btnCsv'); expect(n1).toBe(ant.csv.archivo); expect([...csv.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]); expect(csv.toString('utf8')).toContain('\r\n');
   expect(celdas(ant.csv.texto).map(f => f.length)).toEqual(Array(11).fill(18)); expect(celdas(csv.toString('utf8'))).toEqual(celdas(ant.csv.texto));
-  const [n2, xls] = await baja('#btnXlsx'); expect({ archivo:n2, ...await leerExcel(xls) }).toEqual(ant.excel);
+  const [n2, xls] = await baja('#btnXlsx'); expect(hora({ archivo:n2, ...await leerExcel(xls) })).toEqual(hora(ant.excel));
 });
 
 test('el Excel lleva la fecha de Lima', async ({ page }) => {
