@@ -3,24 +3,23 @@
 "use strict";
 
 /* ============================================================ Estado */
-const state = { config: loadConfig(), history: [], limpiado: {}, escrito: {}, tecleado: {}, guardado: {}, plat:'' };
-{ const h = store.get(LS.history, []); state.history = Array.isArray(h) ? h : []; }
+const state = { config: loadConfig(), history: leerLista(LS.history), limpiado: {}, guardado: {}, plat:'' };
 const abierta = Date.now();
 const F = {}; let H, L;
 const TEXTOS = { objetivoPropio:'el objetivo', campana:'la campaña', motivo:'el motivo', codigo:'el código' };
 const deLista = (xs, id) => xs.find(x => x.id === id)?.label || id || '';
 const guardarHistorial = () => store.set(LS.history, state.history);
+/* Antes de escribir se relee: otra pestaña pudo haber guardado hace un instante. */
+const ponerAlDia = () => { if (storageOk) state.history = leerLista(LS.history); };
+/* Si la otra pestaña guardó con una copia de antes, la revisión de la página que ya terminó acá se repone. */
+const revisadas = new Map(), clave = h => `${h.createdAt} ${h.urlCompleta}`;
+function reponerRevisiones(){ let n = 0; for (const h of state.history) if (h.urlStatus?.status === 'checking' && revisadas.has(clave(h))){ h.urlStatus = revisadas.get(clave(h)); n++; } if (n) guardarHistorial(); }
+const donde = e => state.history.findIndex(h => h === e || (h.createdAt === e.createdAt && h.urlCompleta === e.urlCompleta));
 
 /* ============================================================ Formulario */
 const mesesItems = () => MESES.map(m => ({ id:m.toUpperCase(), label:m }));
-/* Lo que se escribe va primero y resaltado: con Tab o Enter sale eso, no la opción que más se le parece. */
-function conLoEscrito(k, grupos){
-  const t = F[k] ? F[k].inp.value : '', esta = grupos.flatMap(g => g.items).find(i => i.id === t);
-  if (!t || (esta && !state.tecleado[k])) return grupos;
-  return [{ label:'Lo que escribiste', items:[esta || { id:t, label:t }] }, ...grupos.map(g => ({ ...g, items: g.items.filter(i => i !== esta) }))];
-}
 /* Lo escrito en piezas anteriores que no está en la lista: hasta 8, lo más nuevo primero. */
-function usados(k, lista){ return { label:'Usados antes', items: [...new Set(conocidos[k]()[1])].filter(v => v && v !== ACCOUNT_LINK && !lista.some(i => i.id === v)).slice(0,8).map(v => ({ id:v, label:v })) }; }
+function usados(k, lista){ return { label:'Usados antes', items: [...new Set(conocidos[k]()[1])].filter(v => v && v !== ACCOUNT_LINK && !lista.some(i => i.id === v)).slice(0,8).map(v => ({ id:String(v), label:String(v) })) }; }
 /* Lo de la otra división no se esconde: va al final, en su grupo. */
 function porDivision(items){
   const d = radio('div'), otra = i => d && i.division && i.division !== 'both' && i.division !== d;
@@ -29,16 +28,15 @@ function porDivision(items){
 function gruposCampana(){
   const xs = state.config.campanias.map(c => ({ id:c.nombre, label:c.nombre, sub:c.descripcion, division:c.division }));
   if (radio('plat') === 'google') xs.push({ id:ACCOUNT_LINK, label:ACCOUNT_LINK, sub:'Elementos compartidos de Google Ads' });
-  return conLoEscrito('campana', [...porDivision(xs), usados('campana', xs)]);
+  return [...porDivision(xs), usados('campana', xs)];
 }
-function gruposMotivo(){ const xs = state.config.motivos.map(m => ({ id:m.nombre, label:m.nombre, sub:m.categoria, division:m.division })); return conLoEscrito('motivo', [...porDivision(xs), usados('motivo', xs)]); }
-function gruposCodigo(){ const xs = state.config.codigosBrand.map(c => ({ id:c.codigo, label:c.codigo, sub:c.descripcion })); return conLoEscrito('codigo', [{ label:'De la lista', items:xs }, usados('codigo', xs)]); }
-const gruposObjetivo = () => conLoEscrito('objetivoPropio', [usados('objetivoPropio', [])]);
+function gruposMotivo(){ const xs = state.config.motivos.map(m => ({ id:m.nombre, label:m.nombre, sub:m.categoria, division:m.division })); return [...porDivision(xs), usados('motivo', xs)]; }
+function gruposCodigo(){ const xs = state.config.codigosBrand.map(c => ({ id:c.codigo, label:c.codigo, sub:c.descripcion })); return [{ label:'De la lista', items:xs }, usados('codigo', xs)]; }
+const gruposObjetivo = () => [usados('objetivoPropio', [])];
 function gruposPagina(){
-  const xs = state.config.urls.map(u => ({ id:u.url, label:u.label, sub:u.url.replace(/^https?:\/\//,''), cat:u.category || '' }));
-  const cats = [...new Set(xs.map(x => x.cat))], ant = [...new Set(state.history.map(h => h.urlDestino))].filter(u => u && !xs.some(x => x.id === u)).slice(0,6);
-  const t = F.pagina ? F.pagina.inp.value : '', grupos = [...cats.map(c => ({ label: c ? c[0].toUpperCase() + c.slice(1) : 'Páginas', items: xs.filter(x => x.cat === c) })), { label:'Usadas antes', items: ant.map(u => ({ id:u, label:u.replace(/^https?:\/\//,'') })) }];
-  return revisarUrl(t).ok ? conLoEscrito('pagina', grupos) : grupos;
+  const xs = state.config.urls.map(u => ({ id:u.url, label:u.label, sub:String(u.url).replace(/^https?:\/\//,''), cat:u.category || '' }));
+  const cats = [...new Set(xs.map(x => x.cat))], ant = [...new Set(state.history.map(h => String(h.urlDestino || '')))].filter(u => u && !xs.some(x => x.id === u)).slice(0,6);
+  return [...cats.map(c => ({ label: c ? c[0].toUpperCase() + c.slice(1) : 'Páginas', items: xs.filter(x => x.cat === c) })), { label:'Usadas antes', items: ant.map(u => ({ id:u, label:u.replace(/^https?:\/\//,'') })) }];
 }
 
 /* ============================================================ Qué hay y qué falta */
@@ -140,16 +138,16 @@ function vistaPrevia(){
 function generar(){
   const r = calcular(); if (!r.link){ Panel.decir(textoFalta(r) + '.', true); return pedir(r.falta); }
   const d = duplicado(r.utm, r.link); if (!d) return guardar(r);
-  const libre = numeroLibre(r.f), donde = d.urlCompleta === r.link ? '' : ` Apunta a otra página: ${d.urlDestino}.`;
-  avisarDuplicado({ url:d.urlCompleta, texto:`La generaste el ${fecha(d.createdAt)}.${donde}${libre ? ` Si es otra pieza, vuelve y cambia el número: el ${libre} está libre.` : ''}`, nueva:{ texto:'Guardarla igual', hacer(){ guardar(r); } } });
+  const libre = numeroLibre(r.f), otra = d.urlCompleta === r.link ? '' : ` Apunta a otra página: ${d.urlDestino}.`;
+  avisarDuplicado({ url:d.urlCompleta, texto:`La generaste el ${fecha(d.createdAt)}.${otra}${libre ? ` Si es otra pieza, vuelve y cambia el número: el ${libre} está libre.` : ''}`, nueva:{ texto:'Guardarla igual', hacer(){ guardar(r); } } });
 }
 function numeroLibre(f){ if (f.division !== 'brand') return ''; const ya = new Set(state.history.filter(h => mismaEtiqueta(h, { ...armar(f), utm_content:h.utm_content }) && h.codigoPieza === f.codigo && h.motivo === f.motivo).map(h => h.numeroPieza)); return NUMEROS.find(n => n > f.numero && !ya.has(n)) || NUMEROS.find(n => !ya.has(n)) || ''; }
 async function guardar({ f, utm, ur, link }){
   const e = { division:f.division, plataforma:f.plataforma, medium:utm.utm_medium, objetivo:f.objetivo || f.objetivoPropio, tipoCampana:f.campana, mes:f.mes, ano:f.ano, placement:f.placement,
     codigoPieza:f.codigo, numeroPieza:f.numero, motivo:f.motivo, urlDestino:ur.url, ...utm, urlCompleta:link, createdAt:new Date().toISOString(), urlStatus:{ status:'checking' } };
-  state.history.unshift(e); guardarHistorial();
+  ponerAlDia(); state.history.unshift(e); guardarHistorial();
   Panel.hecho(await copiar(Panel.texto(link))); H.pintar(e);
-  revisarPagina(ur.url).then(x => { e.urlStatus = aGuardar(x); guardarHistorial(); H.pintar(); });
+  revisarPagina(ur.url).then(x => { revisadas.set(clave(e), aGuardar(x)); ponerAlDia(); reponerRevisiones(); H.pintar(); });
 }
 /* El estado se guarda como siempre, { status, code, message }, y también se lee el de antes. */
 function aGuardar({ kind, code, label }){
@@ -194,7 +192,7 @@ const valorExcel = k => h => k === 'createdAt' && h[k] ? new Date(h[k]).toLocale
 /* ============================================================ Listas */
 const DIV_OPC = { id:'division', label:'División', opciones:[{ id:'both', label:'Ambas' }, ...DIVISIONES.map(d => ({ id:d.id, label:`Solo ${d.label}` }))] };
 const etqDiv = d => d === 'both' || !d ? 'ambas' : `solo ${deLista(DIVISIONES, d)}`;
-const existe = (k, c, v) => state.config[k].some(x => x[c].toLowerCase() === v.toLowerCase());
+const existe = (k, c, v) => state.config[k].some(x => String(x[c]).toLowerCase() === v.toLowerCase());
 const sumar = (k, pre, item) => { state.config[k].push({ id:`${pre}_${Date.now()}`, ...item }); };
 const periodo = () => `${F.mes.value || 'OCTUBRE'}_${F.ano.value || limaNow().anio}`;
 const quitar = () => 'quitar', siPropio = it => it.isCore ? null : 'quitar';
@@ -228,8 +226,8 @@ function init(){
   $('#segDiv').innerHTML = opsHTML('div', DIVISIONES); $('#segPlat').innerHTML = opsHTML('plat', PLATAFORMAS);
   $('#segTipo').innerHTML = opsHTML('tipo', TIPOS_GOOGLE, 'paid-search'); $('#segLugar').innerHTML = opsHTML('lugar', PLACEMENTS, 'META');
   $('#segObj').innerHTML = opsHTML('obj', [...OBJETIVOS, { id:'otro', label:'Otro' }]);
-  const libre = (k, host, labelledby, placeholder, grupos, extra) => new Combo($(host), { labelledby, placeholder, modo:'libre', mono:true, grupos, onChange(v, como){ state.tecleado[k] = como === 'escribe'; if (como === 'escribe') state.escrito[k] = v; else if (v !== state.escrito[k]) state.limpiado[k] = ''; cambio(); }, ...extra });
-  F.pagina  = libre('pagina','#cbPagina','lPagina','Elige o pega la tuya', gruposPagina);
+  const libre = (k, host, labelledby, placeholder, grupos, extra) => new Combo($(host), { labelledby, placeholder, modo:'libre', mono:true, grupos, onChange(v, como){ if (como === 'elige') state.limpiado[k] = ''; cambio(); }, ...extra });
+  F.pagina  = libre('pagina','#cbPagina','lPagina','Elige o pega la tuya', gruposPagina, { autocompleta:t => !/[.\/]/.test(t) }); // «vales» completa; una dirección no se toca
   F.campana = libre('campana','#cbCampana','lCampana','Elige o escribe', gruposCampana, { limpiar:limpiar('campana') });
   F.motivo  = libre('motivo','#cbMotivo','lMotivo','Elige o escribe', gruposMotivo, { limpiar:limpiar('motivo') });
   F.codigo  = libre('codigo','#cbCodigo','lCodigo','Elige o escribe', gruposCodigo, { limpiar:limpiar('codigo') });
@@ -248,29 +246,23 @@ function init(){
     cambio(); });
   form.addEventListener('click', e => { const b = e.target.closest('[data-arregla]'); if (b) arreglar(b.dataset.arregla); });
   form.addEventListener('submit', e => e.preventDefault());
-  /* Enter genera, como siempre. Solo elige de la lista si se marcó una opción con las flechas, o si en
-     Página lo escrito todavía no es una dirección («pollo»). Va en captura: llega antes que la lista. */
-  let flechas = false; for (const t of ['input','focusin']) form.addEventListener(t, () => { flechas = false; }, true);
-  form.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') flechas = true;
-    if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.isComposing || e.target.tagName !== 'INPUT') return;
-    const c = FLOT.find(p => p.open && p.host.contains(e.target)), t = F.pagina.value.trim();
-    if (c && c.act >= 0 && (flechas || (c === F.pagina && t && !revisarUrl(t).ok))) return;
-    e.preventDefault(); e.stopPropagation(); c?.close(); $('#btnGen').click();
-  }, true);
+  /* Enter en un campo genera, como siempre, salvo que la lista lo haya usado para elegir una opción. */
+  form.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.isComposing || e.target.tagName !== 'INPUT') return; e.preventDefault(); FLOT.forEach(p => p.open && p.close(false)); $('#btnGen').click(); });
   $('#btnNueva').addEventListener('click', nuevaPieza);
 
   Panel.init(generar);
   H = new Historial({ datos:()=>state.history, texto:h=>`${deLista(PLATAFORMAS,h.plataforma)} ${deLista(OBJETIVOS,h.objetivo)} ${h.urlCompleta}`,
     grupo:{ items:DIVISIONES, de:h=>h.division },
     fila:h=>({ titulo:h.utm_campaign, detalle:`${deLista(DIVISIONES,h.division)}, ${deLista(PLATAFORMAS,h.plataforma)}, ${h.motivo}`, fecha:fecha(h.createdAt), url:h.urlCompleta, estado:estadoDe(h) }),
-    onBase:usarDeBase, onQuitar(h){ state.history.splice(state.history.indexOf(h), 1); guardarHistorial(); } });
+    onBase:usarDeBase, onQuitar(h){ ponerAlDia(); const i = donde(h); if (i >= 0) state.history.splice(i, 1); guardarHistorial(); } });
   montarDescargas({ cols:COLS.map(([k]) => [k, h => h[k] || '']), colsExcel:COLS.map(([k, n]) => [n, valorExcel(k)]), datos:()=>state.history, archivo:()=>'utm_history', archivoExcel:()=>`utm_history_${hoyLima()}`, hoja:'Historial UTMs', ancho:(n, i)=>COLS[i][2],
     onVaciar(){ state.history = []; guardarHistorial(); H.pintar(); } });
   L = new Listas({ tabs:TABS, textoRestaurar:'Se borra lo que agregaste y vuelve lo que quitaste. El historial no se toca.', onCambio(){ store.set(LS.config, state.config); cambio(); }, onRestaurar(){ state.config = getDefaultConfig(); },
-    onAccion(k, a, it){ state.config[k].splice(state.config[k].indexOf(it), 1); } });
+    onAccion(k, a, it){ state.config[k] = state.config[k].filter(x => x !== it && x.id !== it.id); } });
   /* El nombre de campañas, motivos y códigos va en el link: se limpia al escribirlo, igual que en el formulario. */
   $('#cfgBody').addEventListener('input', e => { if (e.target.id !== 'cfg-nombre' || L.tab.key === 'urls') return; const v = sanitizeLive(e.target.value); if (v !== e.target.value) e.target.value = v; }, true);
+  alCambiarEnOtraPestana(LS.history, h => { state.history = h; reponerRevisiones(); cambio(); H.pintar(); });
+  window.addEventListener('storage', e => { if (e.key === LS.config || e.key === null){ state.config = loadConfig(); cambio(); } });
   $('#btnListas').addEventListener('click', () => L.abrir());
   /* El tema se guarda como texto suelto, igual que antes. */
   montarPagina({ guardarTema:t => { try{ localStorage.setItem(LS.theme, t); }catch{ /* sin permiso para guardar: vale solo en esta visita */ } } });

@@ -104,7 +104,7 @@ test('limpieza en vivo: cambia lo mismo que antes y lo dice', async ({ page }) =
   await escribe(page, 'cbMotivo', '¡Promoción niño!'); expect(await page.inputValue('#cbMotivo-i')).toBe('Promocion_nino');
   await expect(page.locator('#aviso-motivo')).toContainText('Cambiamos lo que no puede ir en un link');
   await escribe(page, 'cbMotivo', '2×1'); await expect(page.locator('#aviso-motivo')).toContainText('escribe la letra x: 2x1');
-  await elige(page, 'cbMotivo', 'pollo'); await expect(page.locator('#aviso-motivo')).toBeEmpty();
+  await page.fill('#cbMotivo-i', ''); await elige(page, 'cbMotivo', 'pollo'); await expect(page.locator('#aviso-motivo')).toBeEmpty();
   await escribe(page, 'cbCampana', 'día🍗pollo–x'); await expect(page.locator('#aviso-campana')).toContainText('🍗 –');
   await page.getByRole('button', { name:'Dejar solo letras y números' }).click(); expect(await page.inputValue('#cbCampana-i')).toBe('diapollox');
   await op(page, 'obj', 'otro'); await expect(page.locator('#cbObj-i')).toBeFocused(); await page.keyboard.type('Recordación de Marca');
@@ -186,6 +186,64 @@ test('errores de pegado y páginas sin medición: avisa y el link sale igual', a
   await pon('https://www.sanfernando.pe/docs.google.com'); await expect(aviso).toBeEmpty();
 });
 
+/* En un campo libre gana lo escrito. Historial y Listas van llenos de valores parecidos a propósito. */
+const PARECIDOS = (() => {
+  const [b] = leer('historial').filter(h => h.division === 'brand'), h = (i, mas) => ({ ...b, ...mas, createdAt:new Date(Date.UTC(2026, 8, 20, 0, i)).toISOString() });
+  const t = ['cyb', 'NAB', 'ñ', 'huevo', 'pol', 'Pollo', 'cyber', 'hue', 'E', 'trafico', 'conv'].map(x => x.replace('ñ', 'n'));
+  const c = leer('config'); c.campanias.push({ id:'camp_x', nombre:'cyb_2026', descripcion:'', isCore:false, division:'both' }); c.motivos.push({ id:'mot_x', nombre:'huevo_frito', categoria:'general', division:'both' });
+  return { utmGeneratorConfig:c, utmHistory:[...t, ...t.map(x => x + '_largo')].map((x, i) => h(i, { tipoCampana:x, motivo:x, codigoPieza:x, objetivo:x, utm_campaign:`brand_${x}_x`, urlDestino:['https://delivery.sanfernando.pe/categorias/pollo/entero', 'https://www.sanfernando.pe', 'https://WWW.sanfernando.pe/Recetas'][i % 3] })) };
+})();
+const LIBRES = { cbCampana:['campana', x => `brand_conv_${x}_`], cbMotivo:['motivo', x => `_META_${x}`], cbCodigo:['codigo', x => `utm_content=brand_${x}_01`], cbObj:['objetivoPropio', x => `utm_campaign=brand_${x}_AON`], cbPagina:['pagina', x => x] };
+const TECLEOS = ['cyb', 'NAB', 'ñ', 'huevo', 'pol', 'POLLO', 'Cyber', 'cyber', 'hue', 'E', 'trafico', 'conv', 'nada_parecido'];
+const PAGINAS = ['https://delivery.sanfernando.pe', 'https://delivery.sanfernando.pe/', 'https://delivery.sanfernando.pe/categorias', 'https://delivery.sanfernando.pe/categorias/', 'https://delivery.sanfernando.pe/v', 'https://www.sanfernando.pe', 'https://WWW.SanFernando.pe/recetas', 'https://delivery.sanfernando.pe/categorias/pollo'];
+for (const [cb, [k, sale]] of Object.entries(LIBRES)) test(`gana lo escrito en ${k}: Tab, Enter, clic afuera, mouse encima y pegar`, async ({ page }) => {
+  await abrir(page, PARECIDOS); await pieza(page); if (cb === 'cbObj') { await op(page, 'obj', 'otro'); await page.keyboard.press('Escape'); } const inp = page.locator(`#${cb}-i`);
+  for (const t of cb === 'cbPagina' ? PAGINAS : TECLEOS) for (const como of ['Tab', 'Enter', 'clic', 'mouse', 'pegar']) {
+    const v = cb === 'cbPagina' ? t : t.replace('ñ', 'n'), que = `${t} + ${como}`;
+    await inp.click(); await inp.fill(''); if (como === 'pegar') await page.keyboard.insertText(t); else await page.keyboard.type(t);
+    if (como === 'mouse') { const o = page.locator(`#${cb}-l .dd-o`).first(); if (await o.isVisible()) { const r = await o.boundingBox(); await page.mouse.move(r.x + 9, r.y + 9); await page.mouse.move(r.x + 14, r.y + 12); } }
+    if (como === 'clic') await page.click('#tRes'); else await page.keyboard.press(como === 'Enter' ? 'Enter' : 'Tab');
+    if (await page.locator('#dlgDup').isVisible()) await page.click('#dupNueva');
+    expect(await inp.inputValue(), que).toBe(v); expect(await link(page), que).toContain(sale(v));
+    if (como === 'Enter') expect((await guardado(page))[0][{ campana:'tipoCampana', codigo:'codigoPieza', objetivoPropio:'objetivo', pagina:'urlDestino' }[k] || k], que).toBe(v);
+  }
+});
+
+test('lo que queda vacío al limpiarse no mete ninguna sugerencia', async ({ page }) => {
+  await abrir(page, PARECIDOS); await pieza(page);
+  for (const [cb, falta] of [['cbCampana', 'Falta la campaña'], ['cbMotivo', 'Falta el motivo'], ['cbCodigo', 'Falta el código de pieza']]) {
+    const antes = await page.inputValue(`#${cb}-i`);
+    for (const t of ['...', '¡!', '%', 'x\b']) for (const tecla of ['Tab', 'Enter']) {
+      await page.click(`#${cb}-i`); await page.fill(`#${cb}-i`, ''); for (const x of t) await page.keyboard.press(x === '\b' ? 'Backspace' : x === '¡' ? 'x' : x); if (t === '¡!') { await page.fill(`#${cb}-i`, ''); await page.keyboard.insertText(t); }
+      await page.keyboard.press(tecla); expect(await page.inputValue(`#${cb}-i`), `${cb} ${t} ${tecla}`).toBe(''); await expect(page.locator('#btnGen')).toHaveAccessibleName(falta);
+    }
+    await page.keyboard.press('Escape'); await elige(page, cb, antes);
+  }
+  expect((await guardado(page)).length).toBe(PARECIDOS.utmHistory.length);
+});
+
+test('dos pestañas: ningún link ni valor de Listas se pierde', async ({ context }) => {
+  const [a, b] = [await context.newPage(), await context.newPage()]; await abrir(a); await abrir(b); await pieza(a); await pieza(b, { mot:'chorizo' });
+  await a.click('#btnGen'); await expect(b.locator('#hBody .fl')).toHaveCount(1); await b.click('#btnGen'); await expect(a.locator('#hBody .fl')).toHaveCount(2);
+  await expect.poll(async () => (await guardado(a)).map(h => h.urlStatus.status)).toEqual(['ok', 'ok']);
+  // Si una guarda con una copia de antes, la revisión que ya terminó en la otra se repone
+  await b.evaluate(() => { const h = JSON.parse(localStorage.utmHistory); h.forEach(x => x.urlStatus = { status:'checking' }); localStorage.utmHistory = JSON.stringify(h); });
+  await expect.poll(async () => (await guardado(a)).map(h => h.urlStatus.status)[1]).toBe('ok');
+  // Quitar en una lo que la otra ya cambió: sale esa fila y no otra
+  await a.locator('[data-act=del]').nth(1).click(); await b.locator('[data-act=del]').first().click(); await b.click('#cfOk'); await expect(b.locator('#hBody .fl')).toHaveCount(1); await a.click('#cfOk'); await expect(b.locator('#hBody .fl')).toHaveCount(0); expect(await guardado(a)).toEqual([]);
+  await escribe(a, 'cbMotivo', 'brochetas'); await a.getByRole('button', { name:'Guardar «brochetas» en Listas' }).click();
+  await expect.poll(async () => (await opciones(b, 'cbMotivo'))[0][1].includes('brochetas')).toBe(true); await escribe(b, 'cbMotivo', 'anticucho'); await b.getByRole('button', { name:'Guardar «anticucho» en Listas' }).click();
+  expect((await guardado(b, 'utmGeneratorConfig')).motivos.slice(-2).map(m => m.nombre)).toEqual(['brochetas', 'anticucho']);
+});
+
+test('datos guardados dañados: la página abre y sirve', async ({ browser }) => {
+  for (const antes of [{ utmHistory:'[null]' }, { utmHistory:'5' }, { utmHistory:'{}' }, { utmHistory:'[{}]' }, { utmHistory:'{roto' }, { utmHistory:'[{"urlDestino":5,"motivo":7,"tipoCampana":null,"createdAt":0}]' }, { utmGeneratorConfig:'5' }, { utmGeneratorConfig:'"x"' }, { utmGeneratorConfig:'{"urls":5,"motivos":[null,{"nombre":3}]}' }, { theme:'5' }]) {
+    const cx = await browser.newContext({ permissions:['clipboard-read', 'clipboard-write'] }), p = await cx.newPage(), problemas = await abrir(p, antes);
+    await elige(p, 'cbPagina', 'https://delivery.sanfernando.pe/'); await op(p, 'div', 'ecommerce'); await op(p, 'plat', 'tiktok'); await op(p, 'obj', 'alcance'); await escribe(p, 'cbCampana', 'AON'); await escribe(p, 'cbMotivo', 'pollo'); await p.click('#btnListas'); await p.keyboard.press('Escape'); await p.click('#btnGen');
+    await expect(p.locator('#hBody .lnk').first()).toHaveText('https://delivery.sanfernando.pe/?utm_source=tiktok&utm_medium=paid-social&utm_campaign=ecommerce_alc_AON_OCTUBRE_2026&utm_content=ecom_TIKTOK_pollo'); expect(problemas, JSON.stringify(antes)).toEqual([]); await cx.close();
+  }
+});
+
 test('repetido: avisa, sugiere el número libre y deja guardarlo igual', async ({ page }) => {
   await abrir(page); await pieza(page); await page.click('#btnGen'); await page.click('#btnGen');
   await expect(page.locator('#dlgDup')).toBeVisible(); await expect(page.locator('#dupTxt')).toContainText('el 02 está libre');
@@ -237,7 +295,7 @@ test('historial: filtrar, buscar, copiar, quitar y vaciar', async ({ page }) => 
   await expect(filas.locator('[data-act=del]')).toHaveAccessibleName('Quitar'); await expect(filas.locator('[data-act=del] svg path')).toHaveCount(1); // un basurero, con su nombre
   await filas.locator('[data-act=del]').click(); await page.click('#dlgConf [data-cerrar]'); expect((await guardado(page)).length).toBe(10);
   await filas.locator('[data-act=del]').click(); await page.click('#cfOk'); await expect(page.locator('#dlgConf')).toBeHidden();
-  expect(await guardado(page)).toEqual(historial.filter((_, i) => i !== 1));
+  await expect.poll(() => guardado(page)).toEqual(historial.filter((_, i) => i !== 1));
   await page.click('#btnVaciar'); await page.fill('#cfInp', 'borrar'); await page.click('#cfOk'); await expect(page.locator('#hBody')).toContainText('Los links que generes aparecen acá.'); expect(await guardado(page)).toEqual([]);
 });
 

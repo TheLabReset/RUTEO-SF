@@ -126,7 +126,7 @@ La fila cambia de color según el estado: clases `url-ok`, `url-warning`, `url-e
 
 | Función | Dónde | Dónde quedó |
 |---|---|---|
-| Se guarda en `localStorage.utmHistory`, lista con lo más nuevo primero, sin tope | constants.js:27, utm.js:108-109 | Igual: misma clave, misma forma |
+| Se guarda en `localStorage.utmHistory`, lista con lo más nuevo primero, sin tope | constants.js:27, utm.js:108-109 | Igual: misma clave, misma forma. Con dos pestañas abiertas ya no se pisan |
 | Cada fila guarda: division, plataforma, medium, objetivo, tipoCampana, mes, ano, placement, codigoPieza, numeroPieza, motivo, urlDestino, utm_source, utm_medium, utm_campaign, utm_content, urlCompleta, createdAt (ISO) y urlStatus {status, code, message} | utm.js:86-106 | Los mismos campos |
 | ⚠ En Ecommerce también guarda `numeroPieza` («01» por defecto) y el código que hubiera quedado; igual con el placement fuera de Meta. Salen en las descargas, no en el link | utm.js:94-96 | Ecommerce guarda código y número vacíos; fuera de Meta, el placement vacío. En Meta sin tocar guarda `META`, antes vacío |
 | Contadores: Total, Brand, Ecom | index.html:297-310, history.js:60-68 | En el filtro: Todas, Brand, Ecommerce, con su cantidad |

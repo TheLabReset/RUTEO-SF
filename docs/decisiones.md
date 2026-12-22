@@ -13,7 +13,7 @@ Qué se decidió, quién lo cerró y por qué.
 | `account_link` se suelta al dejar Google | Reset, 22/12/2026 | Quedaba elegido y escondido, y salía en links de Meta sin que nadie lo viera |
 | Ecommerce guarda código y número vacíos | Reset, 22/12/2026 | Guardaba los de la pieza anterior y confundía en el Excel. El link nunca los llevó |
 | Objetivo con botones y «Otro», no una lista donde se escribe | Reset, 22/12/2026 | «Tráfico» sale `trf`, pero escribir «trafico» sale `trafico`. Separados no se confunden |
-| Lo que se escribe manda sobre la opción parecida | Reset, 22/12/2026 | Escribir «huevo» y pasar al campo siguiente no puede cambiarlo por «huevos» |
+| En un campo libre gana lo escrito | Reset, 22/12/2026 | Con Tab, Enter o clic afuera, «cyb» sigue siendo «cyb». Una sugerencia entra con clic o marcada con las flechas. Solo Página completa por nombre («vales»), nunca una dirección |
 | Avisar lo que solo difiere en mayúsculas o en un `_` de más | Reset, 22/12/2026 | Analytics lo cuenta aparte y parte el reporte. Se ofrece el que ya existe; si nadie lo usa, sale lo escrito |
 | «Guardar en Listas» desde el campo | Reset, 22/12/2026 | Una campaña nueva se tecleaba cada vez, y ahí nacían las diferencias. Nada se guarda solo |
 | Un valor escrito es de un solo uso; para guardarlo están las Listas | Reset, 22/12/2026 | Así funcionaba «Personalizado». Lo usado antes igual se sugiere |

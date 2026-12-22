@@ -25,7 +25,7 @@ function getDefaultConfig(){
   };
 }
 function loadConfig(){
-  const base = getDefaultConfig(), st = store.get(LS.config, null) || base;
-  for (const k in base) if (!Array.isArray(st[k])) st[k] = base[k];
+  const base = getDefaultConfig(), v = store.get(LS.config, null), st = v && typeof v === 'object' ? v : base;
+  for (const k in base) st[k] = Array.isArray(st[k]) ? st[k].filter(x => x && typeof x === 'object') : base[k];
   return st;
 }

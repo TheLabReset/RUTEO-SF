@@ -12,7 +12,7 @@ Ningún UTM cambia: 1019 links sacados de la 2.1.0 salen idénticos (`tests/refe
 - «Generar y copiar solo los UTM», para el campo «Parámetros de URL» de Meta. Avisa si el link se pegó dos veces o si la página es de Google Docs.
 - Historial con filtro por división, búsqueda y «Usar de base». El historial, las listas y el tema guardados siguen ahí.
 - Fuentes, íconos y SheetJS desde el mismo sitio, con política de seguridad estricta.
-- 45 pruebas de referencia, aceptación y accesibilidad.
+- 53 pruebas de referencia, aceptación y accesibilidad.
 
 ## 2.2.0 · 22 de diciembre de 2026
 
