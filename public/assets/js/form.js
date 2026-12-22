@@ -112,8 +112,14 @@ export function cleanInput(e) {
 
 /* --- Reset Formulario --- */
 export function resetForm() {
-  document.getElementById('utmForm').reset();
-  document.getElementById('resultContainer').classList.add('hidden');
+  $('utmForm').reset();
+  // reset() deja el mes vacío y el año en el primero de la lista
+  setCurrentMonth();
+  $('ano').value = new Date().getFullYear();
+  // y no avisa a los campos condicionales: se esconden acá
+  ['urlCustom', 'objetivoCustom', 'campanaCustom', 'motivoCustom', 'codigoCustom',
+    'brandFields', 'placementGroup', 'mediumGoogleGroup', 'resultContainer'].forEach(id => $(id).classList.add('hidden'));
+  $('accountLinkOption').style.display = 'none';
   toast('Formulario limpiado');
 }
 

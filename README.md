@@ -1,7 +1,7 @@
 # Linky — Generador de UTMs Profesional
 
 <p align="center">
-  <img src="linky-logo.png" alt="Linky Logo" width="200">
+  <img src="public/linky-logo.png" alt="Linky Logo" width="200">
 </p>
 
 <p align="center">
@@ -11,7 +11,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-2.1.0-blue" alt="Version">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
-  <img src="https://img.shields.io/badge/vite-5.4.0-purple" alt="Vite">
   <img src="https://img.shields.io/badge/javascript-ES%20Modules-yellow" alt="ES Modules">
 </p>
 
@@ -147,68 +146,30 @@ npm install
 
 ## Comandos
 
-```bash
-# Desarrollo con hot reload (http://localhost:3000)
-npm run dev
+| Comando | Descripción |
+|---------|-------------|
+| `npm run dev` | Sirve `public/` en http://localhost:4183 con las cabeceras de `netlify.toml` |
+| `npm test` | Pruebas con Playwright, incluida la referencia de los UTM aprobados |
 
-# Build de producción optimizado
-npm run build
-
-# Preview del build de producción
-npm run preview
-```
-
-### Descripción de comandos:
-
-| Comando | Descripción | Output |
-|---------|-------------|--------|
-| `npm run dev` | Inicia servidor de desarrollo Vite con hot reload | http://localhost:3000 |
-| `npm run build` | Genera build optimizado para producción | Carpeta `dist/` |
-| `npm run preview` | Sirve el build de producción localmente | http://localhost:4173 |
+No hay paso de build: Netlify publica `public/` tal cual.
 
 ---
 
 ## Estructura del Proyecto
 
 ```
-Linky/
-├── index.html                    # Página HTML principal (SPA)
-├── package.json                  # Configuración npm y metadata
-├── package-lock.json             # Lock de versiones de dependencias
-├── vite.config.js                # Configuración de Vite (bundler)
-├── netlify.toml                  # Configuración de deploy en Netlify
-├── .gitignore                    # Archivos ignorados por Git
-├── README.md                     # Esta documentación
-├── Identidad Visual Reset.md    # Guía de diseño de Reset Agency
-├── linky-logo.png               # Logo de la aplicación
-│
-├── src/                          # Código fuente JavaScript (ES Modules)
-│   ├── main.js                   # Entry point e inicialización
-│   ├── constants.js              # Constantes y mapeos globales
-│   ├── config.js                 # Sistema de configuración completo
-│   ├── utm.js                    # Motor de generación de UTMs
-│   ├── form.js                   # Lógica y validación del formulario
-│   ├── history.js                # CRUD del historial de UTMs
-│   ├── theme.js                  # Gestión de temas visuales
-│   ├── validation.js             # Validación asíncrona de URLs
-│   ├── export.js                 # Exportación CSV y Excel
-│   ├── utils.js                  # Funciones auxiliares (toast)
-│   └── modals.js                 # Control de modales de ayuda
-│
-├── css/                          # Estilos modulares
-│   ├── variables.css             # Variables CSS (design tokens)
-│   ├── themes.css                # Definición de 5 temas
-│   ├── layout.css                # Layout base y grid
-│   ├── navigation.css            # Barra de navegación
-│   ├── forms.css                 # Inputs, selects, botones
-│   ├── cards.css                 # Componentes card
-│   ├── history.css               # Estilos del historial
-│   ├── config.css                # Modal de configuración
-│   ├── modals.css                # Estilos de modales
-│   ├── utilities.css             # Utilidades y estados
-│   └── responsive.css            # Media queries responsivas
-│
-└── dist/                         # Build de producción (generado)
+├── public/                  # Lo único que se publica
+│   ├── index.html
+│   ├── linky-logo.png
+│   ├── assets/css/          # Estilos
+│   ├── assets/js/           # Módulos (en esta guía: src/)
+│   ├── src/main.js          # Sólo redirige a quien tenga el HTML viejo en caché
+│   └── vendor/              # SheetJS local, para el Excel
+├── tests/                   # Pruebas y servidor local
+│   └── referencia/          # Links congelados de la versión aprobada
+├── docs/inventario.md       # Cada función y cada regla
+├── netlify.toml
+└── Identidad Visual Reset.md
 ```
 
 ---
@@ -1049,7 +1010,6 @@ En cualquier tab, click en **"Restaurar valores por defecto"** para resetear esa
 
 | Tecnología | Versión | Propósito |
 |------------|---------|-----------|
-| **Vite** | 5.4.0 | Bundler y servidor de desarrollo |
 | **ES Modules** | ES2020 | Módulos JavaScript nativos |
 | **CSS3** | - | Variables CSS, Grid, Flexbox |
 | **localStorage** | - | Persistencia de datos en navegador |
@@ -1066,36 +1026,12 @@ En cualquier tab, click en **"Restaurar valores por defecto"** para resetear esa
 - **CSS Modular**: Archivos separados por componente
 - **Persistencia Local**: Todo en localStorage
 
-### Configuración de Vite
-
-```javascript
-// vite.config.js
-export default {
-  root: '.',
-  build: {
-    outDir: 'dist',
-    target: 'es2020',
-    minify: 'esbuild'
-  },
-  server: {
-    port: 3000,
-    open: true
-  },
-  resolve: {
-    alias: {
-      '@': '/src',
-      '@css': '/css'
-    }
-  }
-}
-```
-
 ### Deploy en Netlify
 
 ```toml
 # netlify.toml
 [build]
-  publish = "."
+  publish = "public"
 
 [[headers]]
   for = "/*"
@@ -1291,10 +1227,7 @@ Edita `css/themes.css`:
 # Verificar en desarrollo
 npm run dev
 
-# Build de producción
-npm run build
-
-# Deploy dist/ a Netlify, Vercel, o cualquier hosting estático
+# Deploy de public/ a Netlify, Vercel, o cualquier hosting estático
 ```
 
 ### Checklist de Adaptación
@@ -1308,7 +1241,7 @@ npm run build
 - [ ] Favicon reemplazado
 - [ ] Colores personalizados (opcional)
 - [ ] `package.json` actualizado
-- [ ] Build probado (`npm run build`)
+- [ ] Pruebas en verde (`npm test`)
 - [ ] Deploy verificado
 
 ---
@@ -1378,7 +1311,7 @@ node -v  # Debe ser 18+
 
 ### "Excel no exporta"
 
-**Causa**: Sin conexión a internet (SheetJS se carga desde CDN).
+**Causa**: No cargó `vendor/xlsx.full.min.js` (la copia local de SheetJS).
 
 **Solución**:
 - Verificar conexión a internet
@@ -1423,7 +1356,6 @@ location.reload()
 
 | Tecnología | Uso | Versión |
 |------------|-----|---------|
-| **Vite** | Bundler y servidor de desarrollo | 5.4.0 |
 | **ES Modules** | Módulos JavaScript nativos | ES2020 |
 | **CSS3** | Estilos (variables, grid, flexbox) | - |
 | **localStorage** | Persistencia de datos | Web API |
@@ -1448,5 +1380,4 @@ Desarrollado por **Reset Agency** (Lima, Perú) para **San Fernando**.
 ---
 
 **Versión**: 2.1.0
-**Bundler**: Vite 5.4.0
 **Última actualización**: Enero 2026

@@ -26,13 +26,24 @@ export function exportCSV() {
   toast('CSV descargado');
 }
 
+/* --- Cargar SheetJS (copia local, sólo cuando se pide el Excel) --- */
+function cargarSheetJS() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((listo, falla) => {
+    const s = document.createElement('script');
+    s.src = 'vendor/xlsx.full.min.js';
+    s.onload = () => listo(window.XLSX);
+    s.onerror = () => falla(new Error('No cargó SheetJS'));
+    document.head.appendChild(s);
+  });
+}
+
 /* --- Exportar a Excel --- */
 export async function exportExcel() {
   if (!utmHistory.length) return toast('Sin datos para exportar');
 
   try {
-    // Importar SheetJS
-    const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.0/package/xlsx.mjs');
+    const XLSX = await cargarSheetJS();
 
     // Headers en español
     const headers = [
