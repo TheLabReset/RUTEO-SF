@@ -326,7 +326,7 @@ test('listas: agregar, limpiar, no repetir, quitar y restaurar', async ({ page }
   await campo('nombre', 'Día del Pollo'); await expect(page.locator('#cfgPrev')).toHaveText('brand_conv_Dia_del_Pollo_OCTUBRE_2026'); await op(page, 'cfg-division', 'brand'); await page.click('#cfgAdd');
   await agrega({ nombre:'cyber' }); await expect(msg).toContainText('Ya hay una campaña con ese nombre');
   await tab('motivos'); await campo('nombre', 'promo 2x1'); await expect(page.locator('#cfgPrev')).toHaveText('brand_AON_01_META_promo_2x1'); await page.click('#cfgAdd');
-  await expect(page.locator('[data-id=mot_3]')).toHaveAccessibleName('Quitar hamburguesa'); await page.click('[data-id=mot_3]'); await page.click('#cfOk'); await agrega({ nombre:'POLLO' }); await expect(msg).toContainText('Ya hay un motivo');
+  await expect(page.locator('[data-id=mot_3]')).toHaveAccessibleName('Quitar hamburguesa'); await page.click('[data-id=mot_3]'); await page.click('#cfOk'); await expect(page.locator('[data-id=mot_3]')).toHaveCount(0); await agrega({ nombre:'POLLO' }); await expect(msg).toContainText('Ya hay un motivo');
   await tab('codigosBrand'); await campo('nombre', 'verano'); await expect(page.locator('#cfgPrev')).toHaveText('brand_VERANO_01_META_pollo'); await page.click('#cfgAdd'); await expect(page.locator('#cfgBody [data-cfg]')).toHaveCount(1);
   await agrega({ nombre:'aon' }); await expect(msg).toContainText('Ya hay un código');
   const c = await guardado(page, 'utmGeneratorConfig'), t = expect.stringMatching(/^(url|camp|mot|cod)_\d{13}$/);
