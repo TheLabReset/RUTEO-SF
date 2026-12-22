@@ -1,5 +1,6 @@
 // Maneja el formulario como una persona: elige, teclea y aprieta «Generar».
-// Si la interfaz cambia, se adapta ESTE archivo; links.json no se toca.
+// Es para la herramienta ORIGINAL: sólo lo usa generar.mjs. La interfaz nueva la
+// maneja tests/referencia.spec.js.
 import { RELOJ } from './casos.mjs';
 
 export const SALIDA = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'urlCompleta'];

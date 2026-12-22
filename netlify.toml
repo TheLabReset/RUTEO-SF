@@ -1,18 +1,22 @@
-# Linky San Fernando · sitio estático, sin paso de build. Sólo se publica public/.
+# Linky San Fernando · sitio estático, sin paso de build. Solo se publica public/.
 [build]
   publish = "public"
   command = ""
 
-# El servidor de pruebas (tests/server.mjs) lee estas mismas cabeceras.
+# El servidor de pruebas (tests/server.mjs) lee estas mismas cabeceras,
+# así que lo que pasa en local es lo que pasa en Netlify.
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'"
     X-Content-Type-Options = "nosniff"
     X-XSS-Protection = "1; mode=block"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    # HTML, css y js: el navegador pregunta siempre si hay una versión nueva.
-    # (Antes el HTML de / quedaba guardado un año y los cambios no llegaban.)
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), clipboard-write=(self)"
+    X-Frame-Options = "DENY"
+    X-Robots-Tag = "noindex, nofollow"
+    # El navegador pregunta siempre si hay una versión nueva. (Antes el HTML
+    # de / quedaba guardado un año y los cambios no llegaban.)
     Cache-Control = "public, max-age=0, must-revalidate"
 
 # Fuentes y librería de terceros no cambian: caché largo.

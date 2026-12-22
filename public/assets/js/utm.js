@@ -1,141 +1,52 @@
-/* ============================================
-   Linky - Generación de UTMs
-   ES Module Version
-   ============================================ */
+/* Linky San Fernando · reglas de las UTM
+   El equipo y el cliente ya las aprobaron. tests/referencia/links.json las congela, también
+   en los casos raros: si una prueba de referencia falla, el cambio está mal, no la referencia. */
+"use strict";
 
-import { PLATFORM_MAP, OBJ_MAP, utmHistory } from './constants.js';
-import { toast } from './utils.js';
-import { sanitize, validateText } from './form.js';
-import { checkURL } from './validation.js';
-import { renderHistory, updateStats } from './history.js';
-
-/* --- Generar UTM --- */
-export function generateUTM(e) {
-  e.preventDefault();
-
-  const g = id => document.getElementById(id)?.value || '';
-
-  // Obtener valores
-  const url = g('urlDestino') === 'custom' ? sanitize(g('urlCustom')) : g('urlDestino');
-
-  // Validación de URL
-  if (!url) {
-    return toast('Debe ingresar una URL');
-  }
-  if (!url.startsWith('http://') && !url.startsWith('https://')) {
-    return toast('La URL debe comenzar con http:// o https://');
-  }
-
-  const division = g('division');
-  const plataforma = g('plataforma');
-  const medium = g('medium') || '';
-  const objetivo = g('objetivo') === 'custom' ? sanitize(g('objetivoCustom')) : g('objetivo');
-  const tipoCampana = g('tipoCampana') === 'custom' ? sanitize(g('campanaCustom')) : g('tipoCampana');
-  const mes = g('mes');
-  const ano = g('ano');
-  const placement = g('placement') || '';
-  const codigo = g('codigoPieza') === 'custom' ? sanitize(g('codigoCustom')) : g('codigoPieza');
-  const numero = g('numeroPieza');
-  const motivo = g('motivo') === 'custom' ? sanitize(g('motivoCustom')) : g('motivo');
-
-  // Validaciones
-  if (!division || !plataforma || !objetivo || !tipoCampana || !mes || !ano || !motivo) {
-    return toast('Completa los campos obligatorios');
-  }
-
-  if (division === 'brand' && !codigo) {
-    return toast('Falta código de pieza');
-  }
-
-  // Validar texto personalizado
-  if (g('objetivo') === 'custom' && !validateText(objetivo)) {
-    return toast('Objetivo contiene caracteres no permitidos');
-  }
-  if (g('tipoCampana') === 'custom' && !validateText(tipoCampana)) {
-    return toast('Tipo de campaña contiene caracteres no permitidos');
-  }
-  if (g('motivo') === 'custom' && !validateText(motivo)) {
-    return toast('Motivo contiene caracteres no permitidos');
-  }
-  if (division === 'brand' && g('codigoPieza') === 'custom' && !validateText(codigo)) {
-    return toast('Código de pieza contiene caracteres no permitidos');
-  }
-
-  // Construir UTM
-  const source = PLATFORM_MAP[plataforma]?.n || plataforma;
-  const mediumFinal = medium || 'paid-social';
-  const objetivoCode = g('objetivo') === 'custom' ? objetivo : (OBJ_MAP[objetivo] || objetivo);
-  const campaign = `${division}_${objetivoCode}_${tipoCampana}_${mes}_${ano}`;
-
-  let content = '';
-  const placementPart = plataforma === 'facebook'
-    ? (placement || 'META')
-    : (plataforma === 'google' ? 'GOOGLE' : plataforma.toUpperCase());
-
-  if (division === 'brand') {
-    content = `brand_${codigo}_${numero}_${placementPart}_${motivo}`;
-  } else {
-    content = `ecom_${placementPart}_${motivo}`;
-  }
-
-  const sep = url.includes('?') ? '&' : '?';
-  const params = `utm_source=${source}&utm_medium=${mediumFinal}&utm_campaign=${campaign}&utm_content=${content}`;
-  const full = url + sep + params;
-
-  // Crear entrada con estado "checking"
-  const entry = {
-    division,
-    plataforma,
-    medium: mediumFinal,
-    objetivo,
-    tipoCampana,
-    mes,
-    ano,
-    placement,
-    codigoPieza: codigo,
-    numeroPieza: numero,
-    motivo,
-    urlDestino: url,
-    utm_source: source,
-    utm_medium: mediumFinal,
-    utm_campaign: campaign,
-    utm_content: content,
-    urlCompleta: full,
-    createdAt: new Date().toISOString(),
-    urlStatus: { status: 'checking' }
-  };
-
-  utmHistory.unshift(entry);
-  localStorage.setItem('utmHistory', JSON.stringify(utmHistory));
-
-  const resultText = document.getElementById('resultText');
-  const resultContainer = document.getElementById('resultContainer');
-  if (resultText) resultText.textContent = full;
-  if (resultContainer) resultContainer.classList.remove('hidden');
-
-  renderHistory();
-  updateStats();
-  toast('UTM generada, verificando URL...');
-
-  // Verificar URL en background
-  checkURL(url).then(status => {
-    entry.urlStatus = status;
-    localStorage.setItem('utmHistory', JSON.stringify(utmHistory));
-    renderHistory();
-
-    if (status.status === 'ok') {
-      toast('URL verificada correctamente');
-    } else if (status.status === 'error') {
-      toast('URL no accesible o con problemas');
-    }
-  });
+/* Limpieza de lo que se escribe, en cada tecla. Conserva mayúsculas y guiones bajos. Una
+   mayúscula con tilde o una Ñ pasa a minúscula (PROMOCIÓN queda PROMOCIoN): así salió siempre. */
+function sanitizeLive(str){
+  return String(str ?? '').replace(/\s+/g,'_')
+    .replace(/[áàäâ]/gi,'a').replace(/[éèëê]/gi,'e').replace(/[íìïî]/gi,'i').replace(/[óòöô]/gi,'o').replace(/[úùüû]/gi,'u').replace(/ñ/gi,'n')
+    .replace(/[¿¡´`!@#$%^&*()+=\[\]{};:'",.<>?\/\\|~×]/g,'');
 }
+const sanitizeValue = sanitizeLive;
 
-/* --- Copiar UTM desde Resultado --- */
-export function copyResult() {
-  const t = document.getElementById('resultText')?.textContent;
-  if (t) {
-    navigator.clipboard.writeText(t);
-    toast('Copiado al portapapeles');
-  }
+/* Las cuatro partes, o null si falta algo.
+   objetivo: uno de la lista, o vacío con objetivoPropio. tipoGoogle: sin tocar es SEM. */
+function armar({ division, plataforma, tipoGoogle = 'paid-search', placement, objetivo, objetivoPropio, campana, motivo, mes, ano, codigo, numero }){
+  const p = partes({ division, plataforma, tipoGoogle, placement, objetivo, objetivoPropio, campana, motivo, mes, ano, codigo, numero });
+  if (!division || !plataforma || !p.objetivo || !campana || !motivo || !mes || !ano || (division === 'brand' && !(codigo && numero))) return null;
+  return { utm_source:plataforma, utm_medium:p.medium, utm_campaign:p.campaign.join('_'), utm_content:p.content.join('_') };
 }
+/* Lo mismo por pedazos, para pintar el link mientras se llena: lo que falta queda vacío. */
+function partes({ division, plataforma, tipoGoogle, placement, objetivo, objetivoPropio, campana, motivo, mes, ano, codigo, numero }){
+  const obj = objetivo ? OBJETIVOS.find(o => o.id === objetivo)?.utm || '' : objetivoPropio || '';
+  const lugar = plataforma === 'facebook' ? placement || 'META' : (plataforma || '').toUpperCase();
+  return { objetivo:obj, medium: plataforma ? (plataforma === 'google' ? tipoGoogle : '') || 'paid-social' : '',
+    campaign:[division, obj, campana, mes, ano],
+    content: division === 'brand' ? ['brand', codigo, numero, lugar, motivo] : [division && 'ecom', lugar, motivo] };
+}
+/* Los UTM van al final del texto tal como se escribió, sin codificar, aunque haya un #ancla. */
+const consulta = utm => Object.entries(utm).map(([k,v]) => `${k}=${v}`).join('&');
+const union = url => url.includes('?') ? '&' : '?';
+const final = (url, utm) => url + union(url) + consulta(utm);
+
+/* La página: dice si sirve y qué tiene de raro. No la cambia nunca. */
+function revisarUrl(texto){
+  const u = String(texto || '').trim(); if (!u) return { ok:false, vacio:true, url:'' };
+  let bien = true; try{ new URL(u); }catch{ bien = false; }
+  const arranca = /^https?:\/\//.test(u);
+  if (bien && arranca) return { ok:true, url:u, ancla: u.includes('#') ? u.slice(u.indexOf('#')) : '', previos: [...new Set(u.match(/utm_[a-z]+(?==)/gi) || [])], espacio: /\s/.test(u) };
+  return { ok:false, url:u, otroInicio: bien && !arranca, arreglo: arreglarUrl(u) };
+}
+/* Sin https:// o con HTTPS:// en mayúsculas: se propone la corrección. */
+function arreglarUrl(u){ const x = /^https?:\/\//i.test(u) ? u.replace(/^https?/i, s => s.toLowerCase()) : /^[a-z][a-z0-9+.-]*:/i.test(u) && !/^[^:/]+\.[^:/]+:\d/.test(u) ? '' : 'https://' + u; return x && x !== u && parseURL(x).ok ? x : ''; }
+/* El link pegado dos veces seguidas: queda el primero. */
+const primerLink = u => { const i = u.slice(1).search(/https?:\/\//i); return i < 0 ? u : u.slice(0, i + 1); };
+const quitarAncla = u => u.slice(0, u.indexOf('#'));
+function quitarUtm(u){ return u.replace(/\?([^#]*)/g, (_, q) => { const quedan = q.split('&').filter(p => !/^utm_/i.test(p)); return quedan.length ? '?' + quedan.join('&') : ''; }); }
+
+/* Repetidos: el mismo link; si no hay, la misma etiqueta en otra página. */
+const mismaEtiqueta = (h, utm) => Object.keys(utm).every(k => h[k] === utm[k]);
+const duplicado = (utm, link) => state.history.find(h => h.urlCompleta === link) || state.history.find(h => mismaEtiqueta(h, utm));
