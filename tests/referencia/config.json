@@ -1,0 +1,185 @@
+{
+  "urls": [
+    {
+      "id": "url_1",
+      "label": "Delivery — Home",
+      "url": "https://delivery.sanfernando.pe/",
+      "isDefault": true,
+      "category": "delivery"
+    },
+    {
+      "id": "url_2",
+      "label": "Delivery — Pollo",
+      "url": "https://delivery.sanfernando.pe/categorias/pollo",
+      "isDefault": false,
+      "category": "delivery"
+    },
+    {
+      "id": "url_3",
+      "label": "Delivery — Embutidos",
+      "url": "https://delivery.sanfernando.pe/categorias/embutidos",
+      "isDefault": false,
+      "category": "delivery"
+    },
+    {
+      "id": "url_4",
+      "label": "Delivery — Huevos",
+      "url": "https://delivery.sanfernando.pe/categorias/huevo",
+      "isDefault": false,
+      "category": "delivery"
+    },
+    {
+      "id": "url_1788271261000",
+      "label": "Web_–_Recetas",
+      "url": "https://www.sanfernando.pe/recetas?origen=pauta",
+      "isDefault": false,
+      "category": "corporativo"
+    },
+    {
+      "id": "url_1788271322000",
+      "label": "Contacto",
+      "url": "https://www.sanfernando.pe/contacto#formulario",
+      "isDefault": false,
+      "category": "custom"
+    }
+  ],
+  "campanias": [
+    {
+      "id": "camp_1",
+      "nombre": "AON",
+      "descripcion": "Always On",
+      "isCore": true,
+      "division": "both"
+    },
+    {
+      "id": "camp_2",
+      "nombre": "Cyber",
+      "descripcion": "Cyber Week",
+      "isCore": true,
+      "division": "both"
+    },
+    {
+      "id": "camp_3",
+      "nombre": "HUEVOS",
+      "descripcion": "Campaña Huevos",
+      "isCore": true,
+      "division": "both"
+    },
+    {
+      "id": "camp_4",
+      "nombre": "NAVIDADB2B",
+      "descripcion": "Navidad B2B",
+      "isCore": true,
+      "division": "both"
+    },
+    {
+      "id": "camp_5",
+      "nombre": "Elaborados",
+      "descripcion": "Productos Elaborados",
+      "isCore": true,
+      "division": "both"
+    },
+    {
+      "id": "camp_1788271383000",
+      "nombre": "BlackFriday",
+      "descripcion": "Black_Friday_2026",
+      "isCore": false,
+      "division": "both"
+    },
+    {
+      "id": "camp_1788271444000",
+      "nombre": "DiaDelPollo",
+      "descripcion": "",
+      "isCore": false,
+      "division": "brand"
+    }
+  ],
+  "motivos": [
+    {
+      "id": "mot_1",
+      "nombre": "VALES",
+      "categoria": "promocion",
+      "division": "both"
+    },
+    {
+      "id": "mot_2",
+      "nombre": "chorizo",
+      "categoria": "producto",
+      "division": "both"
+    },
+    {
+      "id": "mot_4",
+      "nombre": "pollo",
+      "categoria": "producto",
+      "division": "both"
+    },
+    {
+      "id": "mot_5",
+      "nombre": "embutidos",
+      "categoria": "producto",
+      "division": "both"
+    },
+    {
+      "id": "mot_6",
+      "nombre": "huevos",
+      "categoria": "producto",
+      "division": "both"
+    },
+    {
+      "id": "mot_7",
+      "nombre": "DesayunoSangrecita",
+      "categoria": "producto",
+      "division": "both"
+    },
+    {
+      "id": "mot_8",
+      "nombre": "DescuentoWeb",
+      "categoria": "promocion",
+      "division": "both"
+    },
+    {
+      "id": "mot_1788271505000",
+      "nombre": "promo_2x1",
+      "categoria": "promocion",
+      "division": "both"
+    },
+    {
+      "id": "mot_1788271566000",
+      "nombre": "pavo",
+      "categoria": "general",
+      "division": "ecommerce"
+    }
+  ],
+  "codigosBrand": [
+    {
+      "id": "cod_1",
+      "codigo": "AON",
+      "descripcion": "Always On",
+      "isCore": true
+    },
+    {
+      "id": "cod_2",
+      "codigo": "NAB2B",
+      "descripcion": "Navidad B2B",
+      "isCore": true
+    },
+    {
+      "id": "cod_3",
+      "codigo": "HUE",
+      "descripcion": "Huevos",
+      "isCore": true
+    },
+    {
+      "id": "cod_4",
+      "codigo": "Elaborados",
+      "descripcion": "Elaborados",
+      "isCore": true
+    },
+    {
+      "id": "cod_1788271627000",
+      "codigo": "VERANO",
+      "descripcion": "Campana_Verano",
+      "isCore": false
+    }
+  ]
+}
