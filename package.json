@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
-    "@playwright/test": "1.56.0"
+    "@playwright/test": "1.66.1"
   },
   "author": "Reset Agency",
   "license": "MIT",
