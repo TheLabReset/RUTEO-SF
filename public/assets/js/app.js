@@ -267,6 +267,9 @@ function init(){
   /* El tema se guarda como texto suelto, igual que antes. */
   montarPagina({ guardarTema:t => { try{ localStorage.setItem(LS.theme, t); }catch{ /* sin permiso para guardar: vale solo en esta visita */ } } });
   cambio(); H.pintar();
+  /* Hasta diciembre de 2026 la portada se sirvió con caché de un año. Quien llega con ?v=3
+     (ver src/main.js) renueva esa copia, y desde ahí la dirección de siempre abre esta página. */
+  if (location.search.includes('v=3')) fetch('/', { cache:'reload' }).catch(() => {});
   window.linky = { F, state };
 }
 document.addEventListener('DOMContentLoaded', init);

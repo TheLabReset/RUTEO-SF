@@ -1,4 +1,6 @@
-// La versión anterior se servía con un año de caché, también el HTML. Un navegador
-// que conserve ese HTML pide este archivo: acá salta a la página nueva. La nueva no
-// carga /src/main.js, y si ya está en ?v=3 no vuelve a saltar, así que no hay bucle.
+// La versión anterior se sirvió con un año de caché, también la portada. Un navegador que conserve
+// esa portada pide sus archivos en /src/ cuando ya no los tiene: cualquiera de ellos responde esto
+// (netlify.toml) y salta a la página nueva. La nueva no carga nada de /src/, y con ?v=3 no hay bucle.
 if (!location.search.includes('v=3')) location.replace('/?v=3');
+// Los nombres que la versión anterior importaba: si faltara uno, el navegador no ejecuta la línea de arriba.
+export const OBJ_MAP = 0, PLATFORM_MAP = 0, cancelAddCampana = 0, cancelAddCodigo = 0, cancelAddMotivo = 0, cancelAddUrl = 0, changeTheme = 0, checkURL = 0, cleanInput = 0, clearHistory = 0, closeConfigModal = 0, closeHelp = 0, copyFromHistory = 0, copyResult = 0, deleteCampana = 0, deleteCodigo = 0, deleteFromHistory = 0, deleteMotivo = 0, deleteUrl = 0, exportCSV = 0, exportExcel = 0, generateUTM = 0, getDefaultConfig = 0, getUtmHistory = 0, initConfig = 0, loadConfig = 0, loadTheme = 0, openConfigModal = 0, openHelp = 0, populateNumeroPieza = 0, populateYears = 0, renderHistory = 0, resetForm = 0, restoreDefaults = 0, sanitize = 0, saveConfig = 0, saveNewCampana = 0, saveNewCodigo = 0, saveNewMotivo = 0, saveNewUrl = 0, setCurrentMonth = 0, setGenerateUTMHandler = 0, setUtmHistory = 0, setupConfigInputListeners = 0, setupListeners = 0, setupThemeListeners = 0, showAddCampanaForm = 0, showAddCodigoForm = 0, showAddMotivoForm = 0, showAddUrlForm = 0, switchConfigTab = 0, syncFormOptions = 0, toast = 0, toggleThemeMenu = 0, updateCampanaPreview = 0, updateCodigoPreview = 0, updateMotivoPreview = 0, updateStats = 0, utmHistory = 0, validateText = 0;

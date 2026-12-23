@@ -390,3 +390,7 @@ test('el foco sigue en su fila cuando termina la revisión de la página', async
   await expect(page.locator('#hBody .fl').first()).toContainText('La página responde');
   expect(await page.evaluate(() => { const e = document.activeElement; return [e.dataset.act, e.closest('.fl')?.dataset.i]; })).toEqual(['copy', '3']);
 });
+
+test('entrar una vez con ?v=3 renueva la portada guardada en la dirección de siempre', async ({ page }) => {
+  const pide = page.waitForRequest(r => new URL(r.url()).pathname === '/' && !r.isNavigationRequest()); await page.goto('/?v=3'); await pide;
+});

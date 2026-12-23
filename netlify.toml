@@ -29,3 +29,9 @@
   for = "/vendor/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Los archivos de la versión anterior responden el salto a la nueva (ver public/src/main.js)
+[[redirects]]
+  from = "/src/*"
+  to = "/src/main.js"
+  status = 200
